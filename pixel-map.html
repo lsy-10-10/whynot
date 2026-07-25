@@ -1,0 +1,1438 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>井冈山 · 像素景点</title>
+<style>
+/* Using system fonts */
+
+:root { --bg:#080c12; --gold:#e8c030; --gold-dim:#b89820; --red:#c04030; --panel-bg:#111822; --border:#3a2818; --text:#c8c0b0; --text-bright:#e8d8c0; }
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background:#e8f0d8;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  min-height:100vh; font-family:'Microsoft YaHei','SimHei',sans-serif; overflow:hidden;
+  user-select:none; -webkit-user-select:none;
+}
+body::before {
+  content:''; position:fixed; inset:0;
+  background-image:
+    radial-gradient(1px 1px at 10% 15%,rgba(0,0,0,0.08),transparent),
+    radial-gradient(1px 1px at 20% 8%,rgba(0,0,0,0.06),transparent),
+    radial-gradient(1px 1px at 35% 22%,rgba(0,0,0,0.1),transparent),
+    radial-gradient(2px 2px at 50% 5%,rgba(0,0,0,0.07),transparent),
+    radial-gradient(1px 1px at 65% 12%,rgba(0,0,0,0.08),transparent),
+    radial-gradient(1px 1px at 78% 18%,rgba(0,0,0,0.06),transparent);
+  pointer-events:none; z-index:0;
+}
+
+h1 { position:relative; z-index:1; color:#e8c030; font-size:22px; letter-spacing:6px; padding:4px 0 2px; text-shadow:0 2px 0 #801010,0 0 20px rgba(232,192,48,0.3); font-family:'KaiTi','Microsoft YaHei',cursive; }
+
+.bar { position:relative; z-index:1; display:flex; gap:4px; flex-wrap:wrap; justify-content:center; margin-bottom:3px; padding:0 10px; }
+.bar button {
+  font-family:'Microsoft YaHei','SimHei',sans-serif; font-size:10px; padding:4px 10px;
+  background:linear-gradient(180deg,#1e2a3a 0%,#141e2c 100%); color:#b8a080;
+  border:2px solid #3a2815; border-radius:5px; cursor:pointer; transition:all 0.2s ease; letter-spacing:1px;
+}
+.bar button:hover { background:linear-gradient(180deg,#2a1a0c 0%,#1e1008 100%); color:#e8c030; border-color:#b08030; box-shadow:0 0 12px rgba(232,192,48,0.2),inset 0 1px 0 rgba(232,192,48,0.1); }
+.bar button.on { background:linear-gradient(180deg,#321808 0%,#1e0c04 100%); color:#e8c030; border-color:#c89828; box-shadow:0 0 16px rgba(232,192,48,0.3); }
+.bar button:active { transform:scale(0.96); }
+
+.wrap { position:relative; z-index:1; border:4px solid #4a3018; border-radius:5px; box-shadow:0 0 0 3px #1a0800,0 0 0 7px #0a0400,0 8px 40px rgba(0,0,0,0.6); overflow:hidden; cursor:grab; transition:box-shadow 0.3s; }
+.wrap:hover { box-shadow:0 0 0 3px #1a0800,0 0 0 7px #0a0400,0 8px 40px rgba(0,0,0,0.6),0 0 80px rgba(200,100,30,0.12); }
+.wrap:active, .wrap.dragging { cursor:grabbing; }
+
+canvas { display:block; image-rendering:pixelated; image-rendering:crisp-edges; }
+
+.tip { position:absolute; pointer-events:none; background:rgba(8,4,0,0.95); color:#e8c030; padding:5px 10px; border:2px solid #c04030; border-radius:4px; font-size:11px; white-space:nowrap; display:none; z-index:10; letter-spacing:1px; box-shadow:0 4px 16px rgba(0,0,0,0.5); }
+
+.card { position:absolute; width:260px; background:linear-gradient(135deg,rgba(16,24,36,0.97),rgba(12,18,28,0.98)); border:2px solid #5a3a20; border-radius:8px; padding:16px; display:none; z-index:12; color:#c8c0b0; font-size:12px; line-height:1.9; box-shadow:0 12px 40px rgba(0,0,0,0.75); font-family:'SimSun','KaiTi',serif; backdrop-filter:blur(4px); animation:cardIn 0.25s ease-out; }
+@keyframes cardIn { from { opacity:0; transform:translateY(8px) scale(0.96); } to { opacity:1; transform:translateY(0) scale(1); } }
+.card h3 { color:#e8c030; font-size:14px; margin-bottom:6px; padding-bottom:6px; border-bottom:2px solid #c04030; letter-spacing:2px; }
+.card .tag { display:inline-block; font-size:10px; padding:3px 9px; border-radius:3px; margin-bottom:8px; letter-spacing:1px; }
+.card p { color:#b0a898; text-indent:1em; }
+.card .cls { position:absolute; top:8px; right:12px; cursor:pointer; color:#555; font-size:16px; transition:all 0.2s; width:22px; height:22px; display:flex; align-items:center; justify-content:center; border-radius:50%; }
+.card .cls:hover { color:#e84838; background:rgba(200,60,40,0.1); }
+
+.minimap { position:absolute; bottom:8px; right:8px; width:160px; height:105px; border:2px solid #5a3a20; border-radius:4px; background:rgba(0,0,0,0.6); z-index:15; image-rendering:pixelated; box-shadow:0 4px 16px rgba(0,0,0,0.5); transition:transform 0.2s; cursor:pointer; }
+.minimap:hover { transform:scale(1.05); border-color:#c89828; }
+
+.zoom-ctrl { position:absolute; bottom:8px; left:8px; z-index:15; display:flex; flex-direction:column; gap:3px; }
+.zoom-ctrl button { width:26px; height:26px; border-radius:4px; border:2px solid #3a2815; background:rgba(12,18,28,0.9); color:#b8a080; font-size:15px; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all 0.15s; font-family:inherit; }
+.zoom-ctrl button:hover { background:rgba(30,16,8,0.95); color:#e8c030; border-color:#c89828; }
+
+.foot { position:relative; z-index:1; color:#3a3040; font-size:10px; letter-spacing:5px; padding:3px; font-family:'SimSun','KaiTi',serif; }
+
+.ripple { position:absolute; border:2px solid rgba(232,192,48,0.6); border-radius:50%; pointer-events:none; z-index:20; animation:rippleOut 0.8s ease-out forwards; }
+@keyframes rippleOut { 0% { width:0; height:0; opacity:1; } 100% { width:80px; height:80px; opacity:0; margin-left:-40px; margin-top:-40px; } }
+</style>
+</head>
+<body>
+
+<h1>&#x1F3D4;&#xFE0F; 井冈山 · 像素景点 &#x1F3D4;&#xFE0F;</h1>
+
+<div class="bar">
+  <button class="on" data-f="all">&diams; 全部 (40)</button>
+  <button data-f="revolution">&#x1F534; 革命旧址</button>
+  <button data-f="nature">&#x1F535; 自然景观</button>
+  <button data-f="museum">&#x1F7E2; 纪念场馆</button>
+  <button data-f="town">&#x1F7E0; 村镇</button>
+  <button id="bRst" title="回到茨坪">&#x1F3E0;</button>
+</div>
+
+<div class="wrap" id="shell">
+  <canvas id="c"></canvas>
+  <canvas class="minimap" id="mm"></canvas>
+  <div class="zoom-ctrl">
+    <button id="zIn">+</button>
+    <button id="zOut">&minus;</button>
+  </div>
+  <div class="tip" id="tip"></div>
+  <div class="card" id="card">
+    <span class="cls" id="ccls">&times;</span>
+    <h3 id="ch"></h3>
+    <div class="tag" id="ctag"></div>
+    <div id="cb"></div>
+  </div>
+</div>
+
+<div class="foot">&starf; 星星之火 · 可以燎原 &starf;</div>
+
+<script>
+// ═══════════════════════════════════════════
+// 井冈山 · 像素景点 (optimized)
+// ═══════════════════════════════════════════
+
+// ── DOM refs ──────────────────────────────
+const cv = document.getElementById('c'), cx = cv.getContext('2d');
+const mmCv = document.getElementById('mm'), mmCx = mmCv.getContext('2d');
+const shell = document.getElementById('shell');
+const h1El = document.querySelector('h1'), barEl = document.querySelector('.bar'), footEl = document.querySelector('.foot');
+const tip = document.getElementById('tip'), card = document.getElementById('card');
+const chEl = document.getElementById('ch'), ctag = document.getElementById('ctag'), cb = document.getElementById('cb'), ccls = document.getElementById('ccls');
+
+// ── Constants ─────────────────────────────
+const WW = 4000, WH = 3300;
+
+// ── Viewport state ────────────────────────
+let VPW = 2500, VPH = 2450;
+let camX = 0, camY = 0, targetX = 0, targetY = 0;
+let filter = 'all', sel = null;
+let F = 0;
+
+// ── Dirty tracking (skip redundant draws) ─
+let dirtyMap = true, dirtyLabels = true;
+let lastMapCamX = -Infinity, lastMapCamY = -Infinity, lastMapFilter = '';
+const MAP_THRESH = 4; // px threshold before redrawing minimap/labels
+
+// ── Viewport helpers ──────────────────────
+function fitCanvas() {
+  const h1H = h1El.offsetHeight || 0;
+  const barH = barEl.offsetHeight || 0;
+  const footH = footEl.offsetHeight || 0;
+  const pad = 20;
+  const maxW = window.innerWidth - pad, maxH = window.innerHeight - h1H - barH - footH - pad;
+  const scale = Math.min(maxW / VPW, maxH / VPH);
+  cv.style.width = Math.floor(VPW * scale) + 'px';
+  cv.style.height = Math.floor(VPH * scale) + 'px';
+}
+
+let resizeTimer;
+window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(fitCanvas, 60); });
+
+function rs(w, h) { VPW = w; VPH = h; cv.width = VPW; cv.height = VPH; fitCanvas(); dirtyMap = dirtyLabels = true; }
+
+rs(2500, 2450);
+mmCv.width = 160; mmCv.height = 105;
+
+function clampCam() {
+  targetX = Math.max(0, Math.min(WW - VPW, targetX));
+  targetY = Math.max(0, Math.min(WH - VPH, targetY));
+  camX = Math.max(0, Math.min(WW - VPW, camX));
+  camY = Math.max(0, Math.min(WH - VPH, camY));
+}
+
+function doZoom(factor) {
+  const cx2 = camX + VPW / 2, cy2 = camY + VPH / 2;
+  const newW = Math.max(800, Math.min(4000, VPW * factor));
+  const newH = Math.max(800, Math.min(3300, VPH * factor));
+  VPW = newW | 0; VPH = newH | 0;
+  cv.width = VPW; cv.height = VPH;
+  camX = cx2 - VPW / 2; targetX = camX;
+  camY = cy2 - VPH / 2; targetY = camY;
+  clampCam(); fitCanvas(); dirtyMap = dirtyLabels = true;
+}
+
+// ── Drawing primitives ────────────────────
+// P: opaque rect with viewport culling
+const P = (x, y, w, h, c) => {
+  const sx = x - camX, sy = y - camY;
+  if (sx + w < 0 || sx > VPW || sy + h < 0 || sy > VPH) return;
+  cx.fillStyle = c; cx.fillRect(sx | 0, sy | 0, w | 0, h | 0);
+};
+
+// A: alpha rect — for dynamic alpha only (static alpha uses precomputed rgba via P)
+const A = (x, y, w, h, c, a) => {
+  const sx = x - camX, sy = y - camY;
+  if (sx + w < 0 || sx > VPW || sy + h < 0 || sy > VPH) return;
+  cx.globalAlpha = a; cx.fillStyle = c; cx.fillRect(sx | 0, sy | 0, w | 0, h | 0); cx.globalAlpha = 1;
+};
+
+// Pv: viewport-space rect (no culling, no camera offset)
+const Pv = (x, y, w, h, c) => { cx.fillStyle = c; cx.fillRect(x | 0, y | 0, w | 0, h | 0); };
+
+// ── Color palette (中国山水画色谱) ────────
+const C = {
+  // 山水 (Mountains & terrain)
+  mtFar: '#8a9690', mtFar2: '#7e8c84', mtMid: '#687868', mtNear: '#547058', mtShadow: '#405840',
+  mtHighlight: '#90a090', mtSnow: '#e8e4e0', mtSnowShade: '#c8c4c0',
+  rockCliff: '#786858', rockCliffMid: '#908070', rockCliffLight: '#a89888',
+  earthPath: '#c8b080', earthDark: '#a08860', earthLight: '#d8c8a0',
+  // 建筑 (Architecture)
+  wallWarm: '#f0e4c8', wallShadow: '#d8c898', wallDark: '#c0a878',
+  roofRed: '#c83828', roofDark: '#881818', roofLight: '#e05040', roofGold: '#d8a020',
+  wood: '#785030', woodDark: '#583020', woodLight: '#987048',
+  pillarRed: '#b83028',
+  stone: '#c0b8a8', stoneDark: '#988878', stoneLight: '#d8d0c0',
+  wallWhite: '#f8f4e8',
+  // 水 (Water)
+  wDeep: '#185878', wMid: '#2878a0', wShallow: '#48a0c0', wFoam: '#c8e8ff', wSpark: '#e0f0ff',
+  // 植被 (Vegetation)
+  bambooGreen: '#50a838', bambooLight: '#68c048', bambooRing: '#80b858',
+  treeDark: '#407828', treeMid: '#58a040', treeLight: '#78c058', treeHighlight: '#90d068',
+  pineNeedle: '#2a6830', pineDark: '#1a4818', pineHighlight: '#48a050',
+  grass: '#88b858', grassDark: '#689838', grassLight: '#a0d070',
+  azaleaRed: '#e05068', azaleaPink: '#f090a8', azaleaWhite: '#f8d0d8',
+  autumnGold: '#d89030', autumnOrange: '#e06838',
+  // 云雾 (Mist & cloud)
+  mist: '#f0f4ec', mist2: '#e4ece0',
+  // 阴影 (Shadows)
+  sh07: 'rgba(100,80,60,0.7)', sh06: 'rgba(100,80,60,0.6)', sh05: 'rgba(100,80,60,0.5)', sh03: 'rgba(100,80,60,0.3)',
+  overlay: 'rgba(0,0,0,0.05)',
+  // Legacy compat
+  dPath: '#b09878', dLight: '#c0a888', dDark: '#988068',
+  rkDark: '#645444', rkMid: '#746454', rkLight: '#847464', rkHL: '#948474',
+  wl: '#e8d4b0', wd: '#c8b090', wh: '#f0e0c0',
+  rf: '#683820', rr: '#b83830', rg: '#c09828', rDark: '#481810',
+  wn: '#78b8e0', wnGlow: '#a0d8f8',
+  trDark: '#588030', trMid: '#689840', trLight: '#78ac50', trBright: '#88bc60',
+  bmStem: '#54a02c', bmLeaf: '#6cb840', bmBright: '#80c850',
+  sn: '#e8f0e0', snHi: '#ffffff', fl: '#d83838', flBright: '#f04040', st: '#f0d030',
+  az: '#e05078', azLt: '#f8a0c0', azBright: '#ffb8d0',
+  wt: '#3078a8', wtMid: '#4898c0', wtLt: '#78b8d8', wtFoam: '#b8e8ff', wtDeep: '#205888', wtSpark: '#d0f0ff',
+};
+
+// ── 中国山水画 drawing primitives ──────────
+
+function mtPeak(x, y, w, h, snowy) {
+  // Layered mountain peak with three-distance perspective
+  const colors = snowy
+    ? [C.mtSnow, '#d8d4d0', '#c0bcb8', C.mtFar, C.mtMid]
+    : [C.mtHighlight, C.mtFar, C.mtMid, C.mtNear, C.mtShadow];
+  for (let i = 0; i < h / 3; i++) {
+    const t = i / (h / 3), lw = w * (1 - t * t * 0.6), lx = x + (w - lw) / 2, ly = y + i * 3;
+    const ci = Math.min(Math.floor(t * colors.length), colors.length - 1);
+    P(lx, ly, lw, 4, colors[ci]);
+    if (i % 3 === 0) P(lx + 4, ly, lw * 0.35, 1, i < 3 ? 'rgba(255,255,240,0.3)' : 'rgba(0,0,0,0.1)');
+  }
+}
+
+function mtRange(x, y, w, h, peaks) {
+  // Multiple overlapping peaks
+  peaks = peaks || [0.4, 0.6, 0.35, 0.55, 0.3, 0.5];
+  for (let i = 0; i < peaks.length; i++) {
+    const pw = w * peaks[i], px = x + (w * i) / (peaks.length - 1) - pw / 2;
+    const ph = h * (0.6 + peaks[i] * 0.8);
+    mtPeak(px, y + h - ph, pw, ph, i < 2 && h > 50);
+    // Mist between peaks
+    if (i < peaks.length - 1) {
+      const mx = px + pw * 0.5;
+      A(mx, y + h - ph * 0.5, pw * 0.6, ph * 0.25, C.mist, 0.25 + Math.sin(F * 0.02 + i) * 0.08);
+    }
+  }
+}
+
+function cliff(x, y, w, h) {
+  // Steep rock face with texture
+  for (let i = 0; i < h; i += 3) {
+    const s = i < 4 ? C.rockCliffLight : i < h * 0.4 ? C.rockCliffMid : C.rockCliff;
+    P(x, y + i, w, 3, s);
+    if (i % 9 === 0) P(x + 2, y + i, w - 4, 1, 'rgba(0,0,0,0.25)');
+  }
+  P(x + 1, y, 3, h, 'rgba(255,255,240,0.18)');
+  P(x + w - 3, y, 2, h, 'rgba(0,0,0,0.2)');
+  // Vegetation on top edge
+  for (let vx = x; vx < x + w; vx += 8) {
+    P(vx, y - 2, 5, 3, C.treeMid);
+    P(vx + 1, y - 3, 3, 2, C.treeLight);
+  }
+}
+
+function pineAncient(x, y, s) {
+  // Ancient pine with character (Chinese painting style)
+  s = s || 1;
+  // Trunk - slightly bent
+  const bend = Math.sin(x * 0.03) * 2 * s;
+  P(x - 1.5 * s, y - 2 * s, 3 * s, 10 * s, C.woodDark);
+  P(x - s + bend, y - 2 * s, 2 * s, 8 * s, C.wood);
+  // Bark texture
+  for (let iy = y - s; iy > y - 8 * s; iy -= 2 * s) P(x - s + bend, iy, 2 * s, 1, C.woodDark);
+  // Canopy tiers - cloud-like clusters
+  const tiers = [
+    { ty: y - 6 * s, tw: 12 * s, th: 5 * s, c: C.pineDark },
+    { ty: y - 10 * s, tw: 10 * s, th: 5 * s, c: C.pineNeedle },
+    { ty: y - 14 * s, tw: 7 * s, th: 4 * s, c: C.pineHighlight },
+  ];
+  for (const t of tiers) {
+    P(x - t.tw / 2 + 1, t.ty + 1, t.tw, t.th, C.sh07);
+    P(x - t.tw / 2, t.ty, t.tw, t.th, t.c);
+    // Cloud-cluster edge highlights
+    for (let cx2 = x - t.tw / 2; cx2 < x + t.tw / 2; cx2 += 3) {
+      if (Math.sin(cx2 * 0.5 + x * 0.1) > 0.1) P(cx2, t.ty, 2, 1, C.pineHighlight);
+    }
+  }
+  // Top spike
+  P(x - s, y - 16 * s, s, 4 * s, C.pineDark);
+}
+
+function treeLush(x, y, s) {
+  // Full deciduous tree
+  s = s || 1;
+  P(x - 1.5 * s, y + 2 * s, 3 * s, 6 * s, C.woodDark);
+  P(x - s, y + 2 * s, 2 * s, 5 * s, C.wood);
+  P(x - 6 * s + 1, y - 2 * s + 1, 12 * s, 8 * s, C.sh07);
+  P(x - 6 * s, y - 2 * s, 12 * s, 5 * s, C.treeDark);
+  P(x - 5 * s, y - 5 * s, 10 * s, 5 * s, C.treeMid);
+  P(x - 4 * s, y - 8 * s, 8 * s, 5 * s, C.treeMid);
+  P(x - 2 * s, y - 10 * s, 5 * s, 4 * s, C.treeLight);
+  for (let i = 0; i < 6; i++) {
+    const sx2 = x - 3 * s + ((i * 13 + 7) % 9) * s, sy2 = y - 6 * s + ((i * 7 + 3) % 7) * s;
+    P(sx2, sy2, 2 * s, 1.5 * s, C.treeHighlight);
+  }
+}
+
+function bambooGrove(x, y, s, n) {
+  // Elegant bamboo cluster
+  s = s || 1; n = n || 5;
+  for (let i = 0; i < n; i++) {
+    const bx = x + (i - n / 2 + 1) * 4 * s + Math.sin(i * 1.5) * 2 * s;
+    const by = y - (i % 3) * 2 * s;
+    for (let seg = 0; seg < 5; seg++) {
+      const sy = by - seg * 5 * s;
+      P(bx - s, sy, 2 * s, 5 * s, seg % 2 ? C.bambooGreen : C.bambooLight);
+      P(bx - s - 1, sy + 4 * s, 2 * s + 2, 1, C.bambooRing);
+    }
+    // Leaf spray
+    const leafX = bx + (i % 2 ? 3 * s : -3 * s);
+    P(leafX - 2 * s, by - 19 * s, 4 * s, 6 * s, C.bambooGreen);
+    P(leafX - 3 * s, by - 21 * s, 6 * s, 3 * s, C.bambooLight);
+    P(leafX - s, by - 23 * s, 3 * s, 4 * s, C.bambooGreen);
+  }
+}
+
+function azaleas(x, y, count) {
+  // Azalea bloom clusters (杜鹃花 — Jinggangshan's flower)
+  count = count || 5;
+  for (let i = 0; i < count; i++) {
+    const ax = x + (i - count / 2) * 9 + (i % 3) * 3, ay = y + (i % 2) * 3;
+    P(ax - 2, ay, 5, 2, C.grassDark);
+    P(ax - 3, ay - 4, 7, 6, C.treeMid);
+    // Flowers
+    for (let fi = 0; fi < 3; fi++) {
+      const fx = ax - 2 + fi * 3;
+      P(fx, ay - 5 + (fi % 2), 3, 3, fi === 1 ? C.azaleaRed : C.azaleaPink);
+      P(fx + 1, ay - 6 + (fi % 2), 1, 1, C.azaleaWhite);
+    }
+  }
+}
+
+function waterfall(x, y, h, gapW) {
+  // Cascading waterfall with animated foam
+  gapW = gapW || 14;
+  const phase = Math.sin(F * 0.04 + x * 0.01);
+  for (let iy = 0; iy < h; iy++) {
+    const ww = 5 + Math.sin(iy * 0.25 + phase) * 1.5;
+    const wx = x + gapW / 2 - ww / 2;
+    P(wx, y + iy, ww, 1, iy % 5 === 0 ? C.wFoam : iy % 2 === 0 ? C.wSpark : '#80c8e0');
+    // Side spray
+    if (iy % 10 === 0) {
+      const sx3 = x + gapW / 2 + Math.sin(iy * 0.3 + F * 0.05) * gapW * 0.4;
+      A(sx3, y + iy, 2, 1, C.wFoam, 0.6);
+    }
+  }
+  // Mist pool at base
+  for (let m = 0; m < 5; m++) {
+    A(x - 4 + m * 5 + Math.sin(F * 0.03 + m) * 3, y + h - 6 + m * 3, 16 + m * 6, 5, C.mist, 0.2 + m * 0.06);
+  }
+}
+
+function lake(x, y, w, h) {
+  // Serene mountain lake
+  P(x, y, w, h, C.wDeep);
+  const layers = [[w - 4, h * 0.7, C.wMid], [w - 10, h * 0.45, C.wShallow], [w - 16, h * 0.2, C.wFoam]];
+  for (const [lw, lh, lc] of layers) {
+    P(x + (w - lw) / 2, y + h - lh, lw, lh, lc);
+  }
+  // Animated sparkles
+  for (let s = 0; s < 8; s++) {
+    const sx2 = x + 6 + ((s * 19 + 7) % (w - 12)), sy2 = y + 5 + ((s * 13 + 5) % (h - 10));
+    const spark = 0.3 + Math.sin(F * 0.05 + s * 1.7) * 0.3;
+    if (spark > 0.35) A(sx2, sy2, 2, 1, C.wSpark, spark);
+  }
+  // Shore
+  P(x - 3, y - 3, w + 6, 4, C.earthLight);
+}
+
+function cloudMist(x, y, w) {
+  // Floating cloud in Chinese painting style
+  A(x, y, w, w * 0.35, C.mist, 0.5);
+  A(x + 2, y - 2, w - 4, w * 0.28, C.mist2, 0.35);
+  A(x + 5, y - 3, w - 10, w * 0.2, 'rgba(255,255,255,0.25)', 0.2);
+}
+
+function terraces(x, y, w, h, steps) {
+  // Rice terrace fields
+  steps = steps || 6;
+  for (let i = 0; i < steps; i++) {
+    const ty = y - (i * h) / steps;
+    const tw = w - i * 3, tx = x + i * 1.5;
+    const color = i % 3 === 0 ? C.treeLight : i % 3 === 1 ? '#60a838' : '#509030';
+    P(tx, ty, tw, 5, color);
+    P(tx, ty, tw, 2, C.grassLight);
+    // Water in terrace
+    if (i < steps - 1) {
+      A(tx + 3, ty + 3, tw - 6, 2, C.wShallow, 0.4);
+      if (Math.sin(F * 0.03 + i) > 0) A(tx + tw * 0.4, ty + 3, 3, 1, C.wSpark, 0.5);
+    }
+  }
+}
+
+function chineseRoof(x, y, w) {
+  // Traditional curved roof
+  const h = Math.max(5, w * 0.22);
+  for (let i = 0; i < h; i++) {
+    const off = Math.floor(i * i * 0.12);
+    P(x + off, y + i, w - off * 2, 1, i < 3 ? C.roofLight : i < h - 2 ? C.roofRed : C.roofDark);
+  }
+  P(x + 4, y - 2, w - 8, 3, C.roofDark);
+  P(x + 5, y - 3, w - 10, 2, C.roofGold);
+  P(x - 2, y + h - 3, 5, 2, C.roofGold);
+  P(x + w - 3, y + h - 3, 5, 2, C.roofGold);
+  P(x + w / 2 - 2, y - 4, 4, 3, C.roofGold);
+}
+
+function chineseBldg(x, y, w, h, roofColor, flag) {
+  // Traditional Chinese building
+  roofColor = roofColor || C.roofRed;
+  P(x - 3, y + h - 2, w + 6, 5, C.stoneDark);
+  P(x - 2, y + h, w + 4, 3, C.stone);
+  P(x + 2, y + 1, w, h, C.sh07);
+  P(x, y, w, h, C.wallWarm);
+  for (let ly = y + 2; ly < y + h; ly += 5) P(x + 2, ly, w - 2, 1, C.wallShadow);
+  P(x + w - 2, y, 2, h, C.wallDark);
+  P(x, y, 2, h, 'rgba(255,255,240,0.3)');
+  // Pillars
+  const pc = Math.max(2, Math.floor(w / 14));
+  for (let p = 0; p < pc; p++) {
+    const px2 = x + 3 + p * ((w - 4) / pc) - 1;
+    P(px2, y + 3, 3, h - 2, C.pillarRed);
+  }
+  // Door
+  const dx2 = x + w / 2 - 4, dw2 = 8;
+  P(dx2, y + h - 11, dw2, 9, C.woodDark);
+  P(dx2 + 1, y + h - 10, dw2 - 2, 7, C.wood);
+  P(dx2 + 2, y + h - 6, 3, 2, C.roofGold);
+  // Windows
+  for (let p = 1; p < pc; p++) {
+    const wx2 = x + 3 + (p - 1) * ((w - 4) / pc) + 5;
+    const ww2 = ((w - 4) / pc) - 6;
+    if (ww2 > 2) { P(wx2, y + 4, ww2, ww2 + 2, '#c8a060'); P(wx2 + 1, y + 5, ww2 - 2, ww2, '#e8d090'); }
+  }
+  chineseRoof(x - 2, y - 10, w + 4);
+  if (flag) {
+    const fx2 = x + w / 2;
+    P(fx2, y - 24, 2, 16, C.woodDark);
+    P(fx2 + 2, y - 24, 6, 4, '#e83838');
+    P(fx2 + 3, y - 23, 4, 2, '#f8d030');
+  }
+}
+
+function pavilion(x, y, s) {
+  s = s || 1; const w = 14 * s, h = 16 * s;
+  P(x, y + h - 3, w + 1, 5, C.stone);
+  for (let i = 0; i < 4; i++) P(x + 1 + i * (w - 4) / 3, y + 2, 2 * s, h - 3, C.pillarRed);
+  P(x + 1, y + h - 8, w - 2, 2 * s, C.wood);
+  chineseRoof(x - 2, y + 2, w + 4);
+  chineseRoof(x + w * 0.2, y - 8, w * 0.6);
+  P(x + w / 2 - s, y - 14, 2 * s, 6 * s, C.roofGold);
+}
+
+function bridgeStone(x, y, w) {
+  // Arched stone bridge
+  const arch = w * 0.15;
+  for (let i = 0; i < w; i++) {
+    const ay = y + Math.sin(i / w * Math.PI) * arch;
+    P(x + i, ay, 2, 3, C.stone);
+    if (i % 4 === 0) P(x + i + 1, ay - 1, 1, 1, C.stoneLight);
+  }
+  // Rails
+  P(x - 1, y + arch - 1, w + 2, 2, C.stoneDark);
+  // Pilasters
+  for (let p = 0; p < 4; p++) P(x + p * w / 3, y + arch - 3, 2, 4, C.stoneLight);
+}
+
+function monument(x, y, w, h) {
+  // Memorial stele/monument
+  for (let i = 0; i < 3; i++) {
+    P(x - i * 4 - 2, y + h - i * 3, w + i * 8 + 4, 3, C.stoneDark);
+    P(x - i * 4, y + h - i * 3, w + i * 8, 2, C.stone);
+  }
+  P(x, y, w, h, C.wallWhite);
+  P(x, y, 2, h, 'rgba(255,255,240,0.4)');
+  P(x + w - 2, y, 2, h, 'rgba(0,0,0,0.2)');
+  P(x - 2, y - 3, w + 4, 4, C.roofRed);
+  P(x - 1, y - 5, w + 2, 3, C.roofGold);
+}
+
+function fortification(x, y, w, h) {
+  P(x - 2, y, w + 4, 2, C.rockCliff);
+  P(x, y + 2, w, h, C.rockCliffMid);
+  P(x + 1, y + 2, w - 2, h - 1, C.rockCliffLight);
+  // Crenellations
+  for (let cx3 = x + 1; cx3 + 6 < x + w; cx3 += 8) {
+    P(cx3, y - 4, 6, 5, C.rockCliff);
+    P(cx3 + 1, y - 3, 4, 3, C.rockCliffLight);
+  }
+  for (let sx3 = x + 6; sx3 + 2 < x + w; sx3 += 12) P(sx3, y + 4, 2, h - 2, 'rgba(0,0,0,0.3)');
+}
+
+// Legacy wrappers
+function tree(x, y, k) { treeLush(x, y, k); }
+function pine(x, y, k) { pineAncient(x, y, k); }
+function bamboo(x, y, k) { bambooGrove(x, y, k, 5); }
+function building(x, y, w, h, rc, flg) { chineseBldg(x, y, w, h, rc, flg); }
+function rock(x, y, w, h) { P(x, y + 1, w, h, C.sh06); P(x, y, w, h, C.rockCliffMid); P(x + 2, y - 2, w - 4, h - 2, C.rockCliffLight); P(x + 1, y - 3, w - 2, 2, C.rockCliff); }
+function fort(x, y, w, h) { fortification(x, y, w, h); }
+
+// ── Landmark registry ─────────────────────
+const LM = [];
+function addLM(id, n, x, y, t, i, d, drawFn, elev) { LM.push({ id, n, x, y, t, i, d, draw: drawFn, elev: elev || null }); }
+
+addLM('ciping', '茨坪', 1961, 1527, 'town', '🏙️', '井冈山市中心，井冈山管理局所在地。四面环山，形如盆地，是井冈山政治、经济、文化中心。', (x, y) => {
+  // 挹翠湖 (居中)
+  P(x - 26, y - 18, 52, 22, C.wMid); P(x - 23, y - 14, 46, 16, C.wShallow); P(x - 20, y - 11, 40, 10, C.wShallow);
+  A(x - 19, y - 12, 34, 8, C.wSpark, 0.12 + Math.sin(F * 0.03) * 0.04);
+  // 环湖道路
+  P(x - 28, y - 22, 56, 3, C.earthPath); P(x - 28, y + 4, 56, 3, C.earthPath);
+  // 湖北岸 — 4栋对称排列
+  chineseBldg(x - 26, y - 32, 12, 10, C.roofGold, true);
+  chineseBldg(x - 12, y - 32, 12, 10, C.roofRed, false);
+  chineseBldg(x + 2, y - 32, 12, 10, C.roofRed, false);
+  chineseBldg(x + 16, y - 32, 12, 10, C.roofDark, false);
+  // 湖南岸 — 4栋对称排列
+  chineseBldg(x - 26, y + 8, 12, 10, C.roofRed, false);
+  chineseBldg(x - 12, y + 8, 12, 10, C.roofDark, false);
+  chineseBldg(x + 2, y + 8, 12, 10, C.roofRed, false);
+  chineseBldg(x + 16, y + 8, 12, 10, C.roofDark, false);
+  // 树木
+  treeLush(x - 30, y - 10, 0.55);
+  treeLush(x + 30, y - 12, 0.5);
+  pineAncient(x - 28, y - 16, 0.45);
+  pineAncient(x + 28, y - 18, 0.4);
+});
+
+addLM('tianjie', '天街', 2043, 1435, 'town', '🏪', '井冈山特色商业步行街，两排仿古建筑林立。可品尝井冈山特色美食，购买红色纪念品。', (x, y) => {
+  P(x - 26, y + 0, 56, 18, C.sh05);
+  // 街道
+  P(x - 24, y + 4, 52, 5, C.earthPath);
+  P(x - 23, y + 5, 50, 3, C.earthLight);
+  // 左排建筑 — 5栋统一高度
+  chineseBldg(x - 22, y - 10, 10, 10, C.roofRed, false);
+  chineseBldg(x - 10, y - 10, 10, 10, C.roofGold, false);
+  chineseBldg(x + 2, y - 10, 10, 10, C.roofRed, false);
+  chineseBldg(x + 14, y - 10, 10, 10, C.roofDark, false);
+  chineseBldg(x + 26, y - 10, 10, 10, C.roofRed, false);
+  // 右排建筑 — 5栋统一高度
+  chineseBldg(x - 22, y + 10, 10, 10, C.roofDark, false);
+  chineseBldg(x - 10, y + 10, 10, 10, C.roofRed, false);
+  chineseBldg(x + 2, y + 10, 10, 10, C.roofGold, false);
+  chineseBldg(x + 14, y + 10, 10, 10, C.roofRed, false);
+  chineseBldg(x + 26, y + 10, 10, 10, C.roofDark, false);
+  // 树木
+  treeLush(x - 26, y + 4, 0.6);
+  treeLush(x + 40, y + 2, 0.55);
+});
+
+addLM('museum', '革命博物馆', 1757, 1379, 'museum', '🏛️', '井冈山革命博物馆为国家一级博物馆，全面展示井冈山斗争历史。馆藏革命文物3万余件，是爱国主义教育基地。', (x, y) => {
+  for (let i = 0; i < 5; i++) P(x - 24 + i * 3, y + 28 - i * 3, 48 - i * 6, 3, C.stone);
+  chineseBldg(x - 22, y - 14, 48, 32, C.roofGold, true);
+  for (let i = 0; i < 7; i++) P(x - 18 + i * 7, y - 8, 3, 24, 'rgba(255,255,240,0.3)');
+  P(x - 7, y + 6, 16, 12, C.woodDark);
+  P(x - 4, y + 2, 12, 4, '#b8d8f0');
+  P(x - 6, y - 26, 14, 14, C.roofRed);
+  P(x - 3, y - 22, 10, 10, C.roofGold);
+  pineAncient(x - 28, y + 10, 0.8);
+  pineAncient(x + 24, y + 10, 0.7);
+});
+
+addLM('lieshi', '烈士陵园', 1643, 1439, 'revolution', '🕯️', '井冈山革命烈士陵园，松柏长青，浩气永存。纪念堂内镌刻着15744位烈士英名，无名碑铭记着3万多无名英雄。', (x, y) => {
+  for (let i = 0; i < 6; i++) { P(x - 20 - i * 2, y + 6 + i * 5, 44 + i * 4, 4, C.stone); P(x - 20 - i * 2, y + 7 + i * 5, 44 + i * 4, 1, C.stoneLight); }
+  P(x - 5, y - 20, 12, 36, C.wallWhite);
+  P(x - 4, y - 20, 10, 34, 'rgba(255,255,240,0.3)');
+  P(x - 4, y - 26, 10, 8, C.roofRed);
+  P(x - 3, y - 20, 8, 6, C.roofGold);
+  pineAncient(x - 20, y + 8, 1.1);
+  pineAncient(x + 16, y + 6, 1);
+  pineAncient(x - 28, y + 12, 0.8);
+  pineAncient(x + 22, y + 10, 0.7);
+});
+
+addLM('jinianta', '烈士纪念塔', 2081, 1551, 'revolution', '🗼', '井冈山革命烈士纪念塔建于1952年，塔高32米，巍峨耸立在茨坪北山上。塔顶红五星熠熠生辉，指引后人前行。', (x, y) => {
+  for (let i = 5; i >= 0; i--) { P(x - 14 + i, y + 10 - i * 3, 28 - i * 2, 3, C.stone); P(x - 14 + i, y + 11 - i * 3, 28 - i * 2, 2, C.stoneLight); }
+  P(x - 4, y - 46, 10, 58, C.wallWhite);
+  P(x - 3, y - 46, 8, 56, 'rgba(255,255,240,0.4)');
+  P(x + 5, y - 46, 2, 56, 'rgba(0,0,0,0.2)');
+  P(x - 6, y - 28, 14, 3, C.roofRed);
+  P(x - 6, y - 16, 14, 3, C.roofRed);
+  chineseRoof(x - 6, y - 50, 14);
+  P(x - 4, y - 58, 10, 8, C.roofGold);
+  P(x - 1, y - 62, 4, 6, '#f8d040');
+  pineAncient(x - 16, y + 8, 0.8);
+  pineAncient(x + 14, y + 6, 0.7);
+});
+
+addLM('beilin', '碑林', 2171, 1416, 'museum', '✍️', '井冈山碑林，镌刻着老一辈革命家及著名书法家的题词墨宝。行草隶篆各具风骨，与青山翠柏交相辉映，是革命精神与书法艺术的完美融合。', (x, y) => {
+  P(x - 24, y - 8, 52, 28, C.sh05);
+  P(x - 22, y + 14, 48, 3, C.stone);
+  P(x - 22, y + 15, 48, 2, C.stoneDark);
+  P(x - 18, y + 17, 40, 2, C.stoneLight);
+  chineseBldg(x - 10, y - 30, 24, 18, C.roofGold, false);
+  for (let i = 0; i < 3; i++) {
+    P(x - 18 + i * 16, y - 6, 6, 16, C.wallWhite);
+    P(x - 17 + i * 16, y - 5, 4, 14, 'rgba(255,255,240,0.3)');
+    chineseRoof(x - 20 + i * 16, y - 10, 10);
+  }
+  pineAncient(x - 24, y + 6, 0.7);
+  pineAncient(x + 20, y + 4, 0.6);
+  treeLush(x + 14, y + 10, 0.5);
+});
+
+addLM('shangjing', '上井', 1858, 1448, 'revolution', '🏘️', '上井村是井冈山斗争时期红军的重要驻地。毛泽东、朱德等曾在此居住和办公，村中仍保留着多处革命旧址和红军标语。', (x, y) => {
+  P(x - 14, y + 6, 38, 18, C.sh05);
+  P(x - 14, y + 10, 38, 3, C.earthPath);
+  P(x - 13, y + 9, 36, 2, C.earthLight);
+  chineseBldg(x - 14, y - 10, 16, 18, C.roofRed, true);
+  chineseBldg(x + 4, y - 6, 12, 14, C.roofDark, false);
+  P(x - 2, y + 6, 10, 5, C.woodDark);
+  P(x - 1, y + 7, 8, 3, C.wood);
+  treeLush(x - 18, y + 8, 0.6);
+  treeLush(x + 18, y + 6, 0.5);
+  pineAncient(x + 14, y + 4, 0.4);
+});
+
+addLM('xiajing', '下井', 1848, 1576, 'revolution', '🏡', '下井村位于茨坪西南，是井冈山革命根据地的重要组成部分。1928年红军在此设立过后方留守处和军械修理所。', (x, y) => {
+  P(x - 14, y + 4, 36, 16, C.sh05);
+  P(x - 14, y + 8, 36, 3, C.earthPath);
+  P(x - 13, y + 7, 34, 2, C.earthLight);
+  chineseBldg(x - 12, y - 10, 14, 18, C.roofRed, false);
+  chineseBldg(x + 6, y - 6, 10, 12, C.roofDark, false);
+  P(x - 3, y + 2, 8, 6, C.woodDark);
+  P(x - 2, y + 3, 6, 4, C.wood);
+  treeLush(x - 16, y + 10, 0.6);
+  treeLush(x + 16, y + 8, 0.55);
+  azaleas(x - 6, y + 12, 3);
+});
+
+addLM('jinshimian', '金狮面', 1597, 1329, 'nature', '⛰️', '金狮面以山形似雄狮而得名，奇峰突兀，悬崖峭壁，云海翻涌时如金狮腾云，气势磅礴。', (x, y) => {
+  mtRange(x - 18, y - 40, 40, 48, [0.35, 0.55, 0.45]);
+  cliff(x - 6, y - 16, 12, 28);
+  chineseBldg(x - 5, y + 8, 14, 12, C.roofRed, false);
+  cloudMist(x + 6, y - 20, 18);
+  pineAncient(x - 16, y - 4, 0.7);
+  pineAncient(x + 14, y - 2, 0.6);
+});
+
+addLM('lingxiufeng', '领袖峰', 1710, 1265, 'nature', '🏔️', '领袖峰为井冈山主峰区域最高点，登顶可俯瞰五百里井冈壮丽山河，云海日出尤为壮观。', (x, y) => {
+  mtPeak(x - 14, y - 48, 30, 52, false);
+  mtPeak(x + 4, y - 36, 20, 46, false);
+  cloudMist(x - 8, y - 28, 22);
+  chineseBldg(x - 4, y + 8, 12, 12, C.roofRed, false);
+  pineAncient(x + 8, y + 2, 0.6);
+  pineAncient(x - 10, y + 4, 0.5);
+});
+
+addLM('nanshan', '南山公园', 1936, 1665, 'nature', '🏯', '南山公园位于茨坪南面，山顶有革命火炬雕塑，夜晚灯火璀璨。园内松柏苍翠，环境幽雅。', (x, y) => {
+  mtPeak(x - 20, y - 34, 44, 42, false);
+  P(x - 18, y - 10, 40, 22, C.sh05);
+  for (let i = 0; i < 5; i++) P(x - 16 + i * 3, y + 6 + i * 3, 30 - i * 5, 3, C.stone);
+  for (let i = 0; i < 5; i++) P(x - 16 + i * 3, y + 7 + i * 3, 30 - i * 5, 2, C.stoneLight);
+  pavilion(x - 8, y - 20, 0.9);
+  const flick = Math.sin(F * 0.1) * 2;
+  P(x + 2 + flick, y - 42, 5, 10, '#f84030');
+  P(x + 3 + flick * 0.5, y - 44, 3, 8, '#f8d040');
+  P(x + 4, y - 46, 1, 5, '#fff8e0');
+  A(x + 2, y - 48, 5, 6, '#f8d040', 0.2 + Math.sin(F * 0.08) * 0.08);
+  chineseBldg(x - 6, y + 4, 16, 12, C.roofGold, false);
+  chineseBldg(x + 16, y + 2, 12, 10, C.roofRed, false);
+  P(x + 18, y + 4, 6, 20, C.wallWhite);
+  P(x + 19, y + 3, 4, 18, 'rgba(255,255,240,0.3)');
+  treeLush(x - 22, y + 10, 0.9);
+  treeLush(x + 20, y + 8, 0.85);
+  pineAncient(x - 20, y + 6, 0.75);
+  pineAncient(x + 18, y + 4, 0.7);
+  azaleas(x - 10, y + 16, 6);
+  azaleas(x + 8, y + 12, 4);
+  cloudMist(x - 10, y - 24, 18);
+});
+
+addLM('huangyangjie', '黄洋界', 1930, 1060, 'revolution', '⛰️', '黄洋界保卫战旧址，井冈山五大哨口之首，海拔1343米。1928年8月，红军以不足一营兵力击退敌军四个团。毛泽东写下"黄洋界上炮声隆"。', (x, y) => {
+  mtRange(x - 40, y - 52, 80, 62, [0.35, 0.55, 0.45, 0.6, 0.35]);
+  fortification(x - 34, y + 8, 68, 8);
+  P(x - 5, y - 26, 12, 32, C.wallWhite);
+  P(x - 4, y - 30, 10, 6, C.roofRed);
+  chineseBldg(x - 20, y - 4, 16, 12, C.roofRed, false);
+  chineseBldg(x + 6, y - 2, 14, 10, C.roofRed, false);
+  P(x - 4, y - 40, 10, 8, C.roofGold);
+  P(x - 1, y - 50, 2, 14, C.woodDark);
+  P(x, y - 50, 6, 4, '#e83838');
+  pineAncient(x - 30, y - 6, 0.9);
+  pineAncient(x + 24, y - 2, 0.8);
+  cloudMist(x - 10, y - 30, 26);
+}, 1343);
+
+addLM('bamianshan', '八面山', 1490, 970, 'revolution', '🏔️', '井冈山最高峰之一，海拔1820米。山顶常年云雾缭绕，冬季积雪。井冈山斗争时期的重要哨口和游击区。', (x, y) => {
+  mtPeak(x - 8, y - 44, 22, 52, true);
+  mtPeak(x + 6, y - 34, 18, 44, false);
+  mtPeak(x + 18, y - 28, 14, 38, false);
+  fortification(x - 16, y + 4, 36, 7);
+  chineseBldg(x - 5, y - 8, 12, 14, C.roofRed, false);
+  cloudMist(x - 14, y - 24, 20);
+  cloudMist(x + 8, y - 32, 16);
+});
+
+addLM('shuangmashi', '双马石', 1632, 1863, 'revolution', '🐴', '双马石为井冈山五大哨口之一，因山口有两块形似骏马的巨石而得名。地势险要，一夫当关万夫莫开，是扼守井冈山西南门户的要塞。', (x, y) => {
+  mtPeak(x - 18, y - 26, 22, 34, false);
+  mtPeak(x + 6, y - 20, 18, 28, false);
+  P(x - 18, y - 14, 18, 26, C.rockCliffMid);
+  P(x - 16, y - 12, 14, 22, C.rockCliffLight);
+  P(x + 6, y - 6, 14, 20, C.rockCliffMid);
+  P(x + 8, y - 4, 10, 16, C.rockCliffLight);
+  P(x - 2, y - 12, 6, 4, C.rockCliff);
+  P(x - 1, y - 10, 4, 2, C.rockCliffLight);
+  P(x + 14, y - 8, 4, 3, C.rockCliff);
+  P(x + 15, y - 7, 2, 2, C.rockCliffLight);
+  fortification(x - 14, y, 32, 7);
+  chineseBldg(x - 6, y - 6, 16, 14, C.roofRed, true);
+  pineAncient(x - 20, y + 4, 0.7);
+  pineAncient(x + 20, y + 2, 0.65);
+  treeLush(x - 14, y + 8, 0.5);
+  treeLush(x + 14, y + 6, 0.55);
+  cloudMist(x - 4, y - 16, 18);
+});
+
+addLM('zhushachong', '朱砂冲', 1920, 1980, 'revolution', '⛰️', '朱砂冲为井冈山五大哨口之一，海拔约600米。地势险峻，两侧悬崖如削，是通往遂川方向的咽喉要道，红军曾在此多次击退敌军进攻。', (x, y) => {
+  mtPeak(x - 22, y - 26, 26, 36, false);
+  mtPeak(x + 10, y - 18, 20, 28, false);
+  cliff(x - 22, y - 10, 12, 38);
+  cliff(x + 10, y - 8, 14, 36);
+  P(x - 28, y + 4, 56, 30, C.sh05);
+  fortification(x - 24, y + 6, 48, 9);
+  chineseBldg(x - 8, y - 16, 18, 22, C.roofRed, true);
+  P(x - 6, y - 42, 2, 28, C.woodDark);
+  P(x - 6, y - 42, 6, 4, '#e83838');
+  pineAncient(x - 26, y + 2, 0.8);
+  pineAncient(x + 24, y, 0.75);
+  treeLush(x - 18, y + 8, 0.6);
+  treeLush(x + 16, y + 6, 0.55);
+  cloudMist(x - 10, y - 18, 22);
+  cloudMist(x + 12, y - 22, 16);
+});
+
+addLM('tongmuling', '桐木岭', 2196, 1595, 'revolution', '🌲', '桐木岭为井冈山五大哨口之一，海拔约860米。满山遍植油桐，春暖花开时白花如雪。是守卫井冈山东面及通往永新方向的重要关隘。', (x, y) => {
+  mtPeak(x - 22, y - 24, 48, 32, false);
+  P(x - 24, y + 4, 50, 28, C.sh05);
+  fortification(x - 22, y + 6, 44, 8);
+  chineseBldg(x - 10, y - 12, 22, 18, C.roofRed, true);
+  for (let i = 0; i < 6; i++) { P(x - 18 + i * 7, y + 8 + i * 2, 30 - i * 4, 2, C.stone); P(x - 18 + i * 7, y + 9 + i * 2, 30 - i * 4, 1, C.stoneLight); }
+  pineAncient(x - 24, y + 2, 0.7);
+  pineAncient(x + 20, y, 0.65);
+  treeLush(x - 16, y + 6, 0.5);
+  treeLush(x + 14, y + 4, 0.55);
+  cloudMist(x - 8, y - 16, 20);
+});
+
+addLM('longtan', '龙潭瀑布', 1779, 1164, 'nature', '💧', '井冈山最美的瀑布群，五潭十八瀑，碧水如玉，飞流直下。其中仙女潭最为著名，传说七仙女曾在此沐浴。', (x, y) => {
+  cliff(x - 24, y - 68, 12, 66);
+  cliff(x + 12, y - 68, 16, 66);
+  P(x - 10, y - 70, 24, 4, C.rockCliff);
+  P(x - 8, y - 69, 20, 2, C.rockCliffLight);
+  waterfall(x - 8, y - 68, 58, 10);
+  const pools = [[x - 22, y - 24, 44], [x - 16, y - 10, 34], [x - 12, y - 2, 24], [x - 8, y + 6, 16], [x - 6, y + 12, 8]];
+  for (const [px2, py2, pw2] of pools) {
+    P(px2, py2, pw2, 5, C.wDeep);
+    P(px2 + 2, py2 + 1, pw2 - 4, 3, C.wMid);
+    P(px2 + 3, py2 + 2, pw2 - 6, 2, C.wShallow);
+    if (Math.sin(F * 0.04 + py2) > 0) A(px2 + pw2 * 0.4, py2 + 1, 3, 1, C.wSpark, 0.5);
+  }
+  for (let m = 0; m < 4; m++) {
+    A(x - 8 + m * 10 + Math.sin(F * 0.03 + m) * 3, y + 4 + m * 3, 16 + m * 4, 3, C.mist, 0.12 + m * 0.04);
+  }
+  pavilion(x + 24, y - 32, 0.55);
+  pineAncient(x - 28, y - 34, 0.9);
+  pineAncient(x + 24, y - 36, 0.8);
+  treeLush(x - 16, y - 30, 0.7);
+  treeLush(x + 16, y - 32, 0.65);
+  azaleas(x - 12, y - 20, 4);
+  cloudMist(x - 6, y - 52, 24);
+});
+
+addLM('dajing', '大井', 1839, 1288, 'revolution', '🏠', '大井是井冈山大小五井中最大的村落。毛泽东旧居坐落于此，屋后有两棵"感情树"，一棵海罗杉一棵凿树，见证了井冈山斗争的烽火岁月。', (x, y) => {
+  P(x - 20, y + 4, 50, 22, C.sh05);
+  P(x - 20, y + 10, 50, 3, C.earthPath);
+  P(x - 19, y + 9, 48, 2, C.earthLight);
+  chineseBldg(x - 18, y - 14, 22, 22, C.roofRed, true);
+  chineseBldg(x + 8, y - 10, 16, 18, C.roofDark, false);
+  chineseBldg(x + 24, y - 6, 10, 12, C.roofGold, false);
+  P(x - 6, y + 6, 10, 8, C.woodDark);
+  P(x - 5, y + 7, 8, 6, C.wood);
+  P(x - 22, y + 18, 60, 2, C.earthDark);
+  P(x - 20, y + 17, 56, 2, C.earthPath);
+  pineAncient(x - 22, y + 8, 1);
+  pineAncient(x + 22, y + 6, 0.9);
+  treeLush(x - 14, y + 12, 0.65);
+  treeLush(x + 16, y + 10, 0.6);
+  azaleas(x - 8, y + 18, 5);
+});
+
+addLM('xiaojing', '小井', 1746, 1505, 'revolution', '🏥', '小井是中国工农红军第一所正规医院——小井红军医院所在地。1929年1月，130多名红军重伤员在此英勇就义，如今红军烈士墓松柏环绕，浩气长存。', (x, y) => {
+  P(x - 20, y + 2, 58, 24, C.sh05);
+  P(x - 22, y + 8, 62, 3, C.earthPath);
+  P(x - 21, y + 7, 60, 2, C.earthLight);
+  chineseBldg(x - 20, y - 14, 28, 24, C.roofRed, true);
+  chineseBldg(x + 12, y - 10, 18, 18, C.roofDark, false);
+  chineseBldg(x + 30, y - 6, 12, 14, C.roofGold, false);
+  P(x - 5, y + 4, 8, 8, C.woodDark);
+  P(x - 4, y + 5, 6, 6, C.wood);
+  monument(x - 2, y - 6, 8, 16);
+  pineAncient(x - 24, y + 8, 0.9);
+  pineAncient(x + 26, y + 6, 0.85);
+  pineAncient(x - 28, y + 10, 0.7);
+  pineAncient(x + 28, y + 8, 0.65);
+  treeLush(x - 14, y + 12, 0.6);
+  treeLush(x + 20, y + 10, 0.55);
+  azaleas(x - 10, y + 14, 4);
+});
+
+addLM('mainpeak', '主峰', 1550, 1620, 'nature', '🗻', '井冈山主峰区域，海拔1840米，山势雄伟。青山叠翠，涧水潺潺，森林覆盖率超过90%。', (x, y) => {
+  mtRange(x - 20, y - 78, 44, 80, [0.3, 0.5, 0.45, 0.6, 0.35]);
+  cloudMist(x - 8, y - 40, 28);
+  chineseBldg(x - 8, y - 56, 18, 14, C.roofRed, false);
+  pineAncient(x - 16, y - 48, 0.8);
+  pineAncient(x + 12, y - 44, 0.7);
+  P(x - 2, y - 44, 4, 40, C.rockCliff);
+  P(x - 1, y - 44, 2, 38, C.rockCliffLight);
+});
+
+addLM('wuzhifeng', '五指峰', 1850, 1765, 'nature', '🖐️', '五座山峰并列如五指擎天，是井冈山标志性景观。人民币壹佰圆背面图案即取材于此，被誉为"中国最值钱的山峰"。', (x, y) => {
+  const fingerH = [42, 52, 62, 48, 40];
+  const fingerW = [12, 14, 16, 13, 11];
+  for (let i = 0; i < 5; i++) {
+    const fx = x + (i - 2) * 22;
+    mtPeak(fx - fingerW[i] / 2, y - fingerH[i] + 6, fingerW[i], fingerH[i], i === 2);
+  }
+  P(x - 16, y - 14, 38, 6, C.earthPath);
+  P(x - 15, y - 13, 36, 4, C.earthLight);
+  P(x - 2, y - 20, 10, 8, C.earthDark);
+  P(x - 1, y - 18, 8, 6, C.earthPath);
+  chineseBldg(x + 16, y - 14, 10, 10, C.roofGold, false);
+  pavilion(x + 20, y - 4, 0.5);
+  cloudMist(x - 12, y - 28, 32);
+  cloudMist(x + 8, y - 20, 18);
+  pineAncient(x - 20, y - 8, 0.8);
+  pineAncient(x + 20, y - 6, 0.75);
+  treeLush(x - 16, y + 4, 0.6);
+  treeLush(x + 14, y + 2, 0.55);
+  azaleas(x - 12, y + 8, 5);
+});
+
+addLM('shuikou', '水口彩虹瀑', 1697, 1750, 'nature', '🌈', '水口彩虹瀑布高96米，宽10余米。阳光照射下，水雾中常现彩虹，故名。夏季尤为壮观。', (x, y) => {
+  cliff(x - 22, y - 62, 10, 58);
+  cliff(x + 10, y - 62, 14, 58);
+  waterfall(x - 6, y - 60, 52, 10);
+  for (let ri = 0; ri < 6; ri++) {
+    const ra = Math.sin(F * 0.03 + ri * 0.5) * 0.15 + 0.45;
+    const rColors = ['#f05050', '#f8a838', '#f8e040', '#50c050', '#5098e8', '#9068d0'];
+    A(x - 4, y - 14 + ri * 4, 16 + ri * 5, 3, rColors[ri], ra);
+  }
+  for (let m = 0; m < 5; m++) {
+    A(x - 10 + m * 6 + Math.sin(F * 0.04 + m) * 3, y - 6 + m * 2, 12 + m * 4, 3, C.mist, 0.15 + m * 0.05);
+  }
+  P(x - 18, y - 2, 40, 10, C.wDeep);
+  P(x - 16, y, 36, 7, C.wMid);
+  P(x - 14, y + 2, 32, 4, C.wShallow);
+  if (Math.sin(F * 0.04) > 0) A(x + 2, y, 4, 2, C.wSpark, 0.6);
+  pavilion(x + 20, y - 26, 0.6);
+  pineAncient(x - 24, y - 28, 0.85);
+  pineAncient(x + 20, y - 30, 0.75);
+  treeLush(x - 16, y - 22, 0.6);
+  treeLush(x + 14, y - 24, 0.55);
+  azaleas(x - 10, y - 18, 4);
+  cloudMist(x - 4, y - 50, 20);
+});
+
+addLM('jingganghu', '井冈湖', 2059, 1674, 'nature', '🏞️', '井冈湖为人工水库，湖面如镜，四周群山环抱，层峦叠翠。湖水映照五指峰，是摄影爱好者的天堂。', (x, y) => {
+  lake(x - 26, y - 12, 52, 34);
+  mtPeak(x - 26, y - 30, 20, 24, false);
+  mtPeak(x + 10, y - 26, 18, 22, false);
+  P(x - 28, y - 16, 56, 3, C.earthPath);
+  P(x - 26, y - 15, 52, 2, C.earthLight);
+  pineAncient(x - 28, y - 6, 0.8);
+  pineAncient(x + 24, y - 8, 0.7);
+  treeLush(x - 18, y - 4, 0.6);
+  treeLush(x + 16, y - 6, 0.65);
+  chineseBldg(x + 10, y - 18, 10, 8, C.roofGold, false);
+});
+
+addLM('jingzhushan', '荆竹山', 1505, 1854, 'revolution', '🎋', '荆竹山位于井冈山西南，1927年10月毛泽东率秋收起义部队在此宣布"三项纪律"。山上翠竹万竿，是井冈山革命摇篮的重要历史见证。', (x, y) => {
+  // 山体
+  mtPeak(x - 16, y - 18, 32, 26, false);
+  // 地面
+  P(x - 18, y + 6, 36, 12, C.sh05);
+  P(x - 18, y + 10, 36, 2, C.earthPath);
+  // 纪念建筑
+  chineseBldg(x - 8, y - 6, 16, 14, C.roofGold, true);
+  // 竹林
+  bambooGrove(x - 14, y + 4, 0.9, 5);
+  bambooGrove(x + 10, y + 6, 0.8, 4);
+  // 松树
+  pineAncient(x + 16, y + 2, 0.6);
+});
+
+addLM('baizhuyuan', '百竹园', 1566, 1748, 'nature', '🎋', '百竹园种植上百种竹子，是井冈山独特的竹类植物园。翠竹万竿，遮天蔽日，曲径通幽，竹韵悠长。', (x, y) => {
+  bambooGrove(x - 16, y + 4, 1.2, 7);
+  bambooGrove(x + 6, y + 2, 1, 6);
+  bambooGrove(x + 18, y + 6, 0.9, 5);
+  P(x - 14, y + 12, 28, 2, C.earthPath);
+  P(x - 12, y + 11, 24, 1, C.earthLight);
+  chineseBldg(x - 6, y - 6, 16, 12, C.roofDark, false);
+  treeLush(x + 20, y + 14, 0.6);
+});
+
+addLM('zaobichang', '红军造币厂', 1742, 1635, 'revolution', '🪙', '红军造币厂是中国共产党领导下的第一个金属货币铸造厂。1928年5月在上井村创办，铸造"工"字银元，打破了敌军对根据地的经济封锁。', (x, y) => {
+  P(x - 16, y + 4, 40, 20, C.sh05);
+  P(x - 16, y + 8, 40, 3, C.earthPath);
+  P(x - 15, y + 7, 38, 2, C.earthLight);
+  chineseBldg(x - 16, y - 10, 20, 20, C.roofRed, true);
+  chineseBldg(x + 8, y - 8, 14, 16, C.roofDark, false);
+  P(x - 10, y + 14, 12, 6, C.stone);
+  P(x - 9, y + 15, 10, 4, C.stoneDark);
+  P(x - 6, y + 10, 4, 5, '#d8c080');
+  P(x - 5, y + 11, 2, 3, '#c8b060');
+  treeLush(x - 20, y + 10, 0.65);
+  treeLush(x + 22, y + 8, 0.55);
+  pineAncient(x + 20, y + 4, 0.5);
+});
+
+addLM('shiji', '石姬', 1767, 1853, 'nature', '🗿', '石姬为一巨型天然石柱，形似仕女伫立。传说为等待红军丈夫归来的客家女子所化，凄美动人。', (x, y) => {
+  P(x - 4, y - 20, 9, 8, C.rockCliffLight);
+  P(x - 3, y - 16, 7, 22, C.rockCliffMid);
+  P(x - 2, y - 14, 5, 18, C.rockCliffLight);
+  P(x - 1, y - 12, 3, 14, 'rgba(255,255,240,0.2)');
+  P(x - 6, y + 8, 14, 6, C.rockCliff);
+  P(x - 5, y + 9, 12, 4, C.rockCliffMid);
+  treeLush(x - 14, y + 6, 0.7);
+  treeLush(x + 12, y + 4, 0.6);
+  azaleas(x - 8, y + 12, 4);
+  pineAncient(x + 16, y + 2, 0.5);
+});
+
+addLM('titian', '井冈梯田', 1982, 1786, 'nature', '🌾', '井冈山高山梯田，层层叠叠直达山巅。春如银链，夏如绿浪，秋如金阶，四季景色各异。', (x, y) => {
+  terraces(x - 18, y - 10, 38, 36, 9);
+  chineseBldg(x + 14, y - 12, 7, 7, C.roofRed, false);
+  P(x - 20, y - 6, 4, 14, C.earthPath);
+  P(x - 19, y - 4, 2, 10, C.earthLight);
+  pineAncient(x - 20, y + 6, 0.6);
+  treeLush(x + 20, y + 2, 0.5);
+  treeLush(x + 16, y + 4, 0.5);
+  for (let i = 0; i < 4; i++) {
+    const rx2 = x - 12 + i * 8, ry2 = y - 2 + i * 5;
+    A(rx2, ry2, 6, 2, C.autumnGold, 0.15 + Math.sin(F * 0.02 + i) * 0.08);
+  }
+});
+
+addLM('huangao', '黄坳', 1930, 2260, 'revolution', '🏘️', '黄坳位于井冈山南部，是井冈山斗争时期的重要革命活动区域。毛泽东曾在此开展社会调查，指导当地农民运动，村中保留有多处红军旧址。', (x, y) => {
+  P(x - 20, y - 2, 48, 28, C.sh05);
+  P(x - 20, y + 12, 48, 3, C.earthPath);
+  P(x - 19, y + 11, 46, 2, C.earthLight);
+  chineseBldg(x - 18, y - 10, 18, 20, C.roofRed, true);
+  chineseBldg(x + 4, y - 6, 14, 16, C.roofDark, false);
+  chineseBldg(x + 20, y - 4, 10, 12, C.roofGold, false);
+  P(x - 4, y + 6, 4, 6, C.woodDark);
+  P(x - 3, y + 7, 2, 4, C.wood);
+  P(x - 22, y + 16, 52, 4, C.wShallow);
+  P(x - 20, y + 17, 48, 3, C.wMid);
+  treeLush(x - 22, y + 8, 0.7);
+  treeLush(x + 24, y + 6, 0.6);
+  pineAncient(x + 22, y + 4, 0.55);
+  azaleas(x - 10, y + 20, 4);
+});
+
+addLM('dujuanshan', '杜鹃山', 2286, 1830, 'nature', '🌸', '杜鹃山（笔架山）每逢四月，十里杜鹃竞相绽放，红遍山野。山形似笔架，云海杜鹃交相辉映，美不胜收。', (x, y) => {
+  mtRange(x - 30, y - 34, 64, 48, [0.3, 0.5, 0.55, 0.45, 0.35]);
+  P(x - 26, y - 6, 56, 18, C.sh05);
+  P(x - 26, y + 4, 56, 3, C.earthPath);
+  P(x - 25, y + 3, 54, 2, C.earthLight);
+  for (let i = 0; i < 60; i++) {
+    const ax2 = x - 26 + ((i * 17 + 11) % 52), ay2 = y - 18 + ((i * 13 + 7) % 28);
+    const colors = [C.azaleaRed, C.azaleaPink, C.azaleaWhite, C.azaleaRed, C.azaleaPink];
+    P(ax2 - 1, ay2 - 1, 3, 3, colors[i % 5]);
+    if (i % 4 === 0) A(ax2, ay2 - 2, 2, 2, C.azaleaWhite, 0.5);
+  }
+  P(x - 16, y - 12, 4, 20, C.earthDark);
+  P(x - 15, y - 10, 2, 16, C.earthPath);
+  pavilion(x + 20, y - 14, 0.7);
+  chineseBldg(x - 8, y - 8, 14, 12, C.roofGold, false);
+  pineAncient(x + 26, y + 2, 0.8);
+  pineAncient(x - 28, y + 4, 0.75);
+  treeLush(x + 18, y + 6, 0.65);
+  treeLush(x - 20, y + 8, 0.6);
+  cloudMist(x - 8, y - 20, 26);
+  cloudMist(x + 12, y - 26, 18);
+});
+
+addLM('shiyandong', '石燕洞', 2222, 1726, 'nature', '🦇', '石燕洞为天然溶洞，洞内钟乳石千姿百态，因洞内栖息大量石燕（蝙蝠）而得名。洞深数里，曲折幽深。', (x, y) => {
+  mtPeak(x - 18, y - 14, 42, 30, false);
+  P(x - 20, y - 10, 44, 28, C.rockCliff);
+  P(x - 18, y - 8, 40, 24, C.rockCliffMid);
+  P(x - 7, y + 2, 18, 22, '#120804');
+  P(x - 5, y + 4, 14, 18, '#1c1008');
+  P(x - 4, y + 2, 2, 6, C.rockCliffLight);
+  P(x + 2, y + 2, 2, 5, C.rockCliffLight);
+  A(x - 3, y + 10, 10, 8, '#f8b030', 0.12 + Math.sin(F * 0.06) * 0.06);
+  treeLush(x - 20, y + 4, 0.7);
+  treeLush(x + 16, y + 2, 0.6);
+  pineAncient(x - 14, y - 2, 0.5);
+});
+
+addLM('feilongdong', '飞龙洞', 2347, 1692, 'nature', '🐉', '飞龙洞同为井冈山溶洞奇观，洞内石幔如飞龙盘踞。与石燕洞相邻，合称"双洞奇观"。', (x, y) => {
+  mtPeak(x - 14, y - 12, 32, 26, false);
+  P(x - 12, y - 8, 28, 22, C.rockCliff);
+  P(x - 10, y - 6, 24, 18, C.rockCliffMid);
+  P(x - 5, y + 4, 14, 16, '#120804');
+  P(x - 3, y + 6, 10, 12, '#1c1008');
+  P(x - 2, y, 3, 8, C.rockCliffLight);
+  P(x + 2, y - 2, 3, 6, C.rockCliff);
+  A(x - 1, y + 8, 6, 6, '#f8c840', 0.08);
+  treeLush(x - 14, y + 4, 0.6);
+  treeLush(x + 10, y + 2, 0.5);
+});
+
+addLM('changpu', '菖蒲古村', 2113, 1783, 'town', '🏡', '菖蒲古村是井冈山保存最完好的客家古村落之一。青砖黛瓦、卵石巷道，古樟参天。村中客家民俗浓郁，可体验打糍粑、酿米酒等传统手艺。', (x, y) => {
+  P(x - 20, y - 6, 48, 34, C.sh05);
+  P(x - 20, y + 2, 48, 4, C.earthPath);
+  P(x - 19, y + 1, 46, 3, C.earthLight);
+  for (let i = 0; i < 6; i++) {
+    chineseBldg(x - 16 + (i % 3) * 12, y - 6 + (i > 2 ? 9 : 0), 10, 9, i % 3 === 0 ? C.roofGold : (i % 3 === 1 ? C.roofRed : C.roofDark), false);
+  }
+  P(x - 18, y + 16, 44, 4, C.earthDark);
+  P(x - 16, y + 15, 40, 3, C.earthPath);
+  P(x - 12, y + 18, 24, 2, C.earthLight);
+  treeLush(x - 22, y + 10, 0.8);
+  treeLush(x + 20, y + 8, 0.75);
+  pineAncient(x - 22, y + 6, 0.65);
+  pineAncient(x + 20, y + 4, 0.6);
+  azaleas(x - 8, y + 20, 4);
+});
+
+addLM('luofu', '罗浮水库', 2272, 1492, 'nature', '🌊', '罗浮水库为井冈山重要水源地，水面辽阔，碧波荡漾。群山倒映水中，湖光山色，如诗如画。', (x, y) => {
+  lake(x - 24, y - 2, 48, 30);
+  P(x - 26, y + 20, 52, 5, C.stoneDark);
+  P(x - 26, y + 19, 52, 2, C.stone);
+  for (let i = 0; i < 5; i++) P(x - 22 + i * 10, y + 18, 4, 3, C.stoneLight);
+  chineseBldg(x - 4, y + 2, 10, 8, C.roofDark, false);
+  pineAncient(x - 26, y + 6, 0.7);
+  treeLush(x + 20, y + 8, 0.6);
+  mtPeak(x + 2, y - 10, 16, 18, false);
+  cloudMist(x - 8, y - 8, 18);
+});
+
+addLM('hongjundong', '红军洞', 2230, 1310, 'revolution', '🕳️', '红军洞是井冈山斗争时期红军伤员隐蔽疗伤的天然溶洞。洞内可容数十人，红军曾在此储存粮食弹药、安置伤病员，是游击战的天然庇护所。', (x, y) => {
+  mtPeak(x - 20, y - 22, 44, 34, false);
+  P(x - 20, y - 10, 44, 32, C.rockCliff);
+  P(x - 18, y - 8, 40, 28, C.rockCliffMid);
+  P(x - 10, y + 2, 24, 24, '#120804');
+  P(x - 8, y + 4, 20, 20, '#1c1008');
+  P(x - 6, y + 8, 16, 16, '#080400');
+  P(x - 4, y + 2, 3, 8, C.rockCliffLight);
+  P(x + 2, y + 2, 3, 7, C.rockCliffLight);
+  A(x - 3, y + 14, 10, 6, '#f8b030', 0.15 + Math.sin(F * 0.06) * 0.06);
+  P(x - 16, y - 26, 2, 30, C.woodDark);
+  P(x - 16, y - 26, 6, 4, '#e83838');
+  treeLush(x - 22, y + 6, 0.7);
+  treeLush(x + 18, y + 4, 0.65);
+  pineAncient(x - 24, y + 2, 0.6);
+  pineAncient(x + 20, y, 0.5);
+  cloudMist(x - 12, y - 14, 20);
+});
+
+addLM('maoping', '茅坪八角楼', 1909, 555, 'revolution', '🏮', '茅坪八角楼是井冈山斗争时期毛泽东的旧居。因楼上有一个八角形天窗而得名。毛泽东在此写下了《中国的红色政权为什么能够存在》《井冈山的斗争》两篇光辉著作，照亮了中国革命的前程。', (x, y) => {
+  P(x - 20, y + 6, 60, 18, C.sh05);
+  P(x - 20, y + 10, 60, 3, C.earthPath);
+  P(x - 19, y + 9, 58, 2, C.earthLight);
+  chineseBldg(x - 20, y - 16, 26, 22, C.roofGold, true);
+  chineseBldg(x + 10, y - 12, 18, 18, C.roofRed, false);
+  const tx = x + 28, ty = y - 4;
+  for (let f = 0; f < 8; f++) { const fy = ty - f * 7, fw = 14 - f * 2; P(tx - fw / 2, fy - 2, fw, 8, C.wallWarm); P(tx - fw / 2 + 1, fy, fw - 2, 6, 'rgba(255,255,240,0.3)'); }
+  P(tx - 3, ty - 50, 6, 6, C.roofRed); P(tx - 2, ty - 56, 4, 5, C.roofGold);
+  P(tx, ty - 60, 2, 6, '#f8d040');
+  P(x - 18, y + 16, 64, 2, C.earthDark);
+  P(x - 16, y + 15, 60, 2, C.earthPath);
+  treeLush(x - 24, y + 10, 0.8);
+  treeLush(x + 22, y + 12, 0.7);
+  pineAncient(x - 26, y + 6, 0.8);
+  pineAncient(x + 24, y + 8, 0.7);
+  azaleas(x - 8, y + 16, 5);
+  cloudMist(x + 8, y - 32, 20);
+});
+
+addLM('xiangshan', '象山庵', 1961, 675, 'revolution', '⛩️', '象山庵始建于明代，是井冈山著名的古刹。井冈山斗争时期是红军的重要活动场所，毛泽东与贺子珍曾在此居住，也是红军教导队的创办地。', (x, y) => {
+  P(x - 18, y + 2, 44, 22, C.sh05);
+  P(x - 18, y + 8, 44, 3, C.earthPath);
+  P(x - 17, y + 7, 42, 2, C.earthLight);
+  chineseBldg(x - 16, y - 10, 20, 18, C.roofRed, false);
+  chineseBldg(x + 8, y - 8, 16, 16, C.roofDark, false);
+  for (let i = 0; i < 3; i++) {
+    const ic = i === 1 ? C.roofGold : C.roofRed;
+    P(x - 14 + i * 12, y - 18, 10, 8, ic);
+    P(x - 13 + i * 12, y - 17, 8, 6, 'rgba(255,255,240,0.2)');
+  }
+  P(x - 5, y + 6, 5, 8, C.woodDark);
+  P(x - 4, y + 7, 3, 6, C.wood);
+  pineAncient(x - 20, y + 6, 0.9);
+  pineAncient(x + 20, y + 8, 0.8);
+  treeLush(x - 14, y + 12, 0.6);
+  treeLush(x + 14, y + 10, 0.55);
+  cloudMist(x - 4, y - 20, 16);
+});
+
+addLM('longshi', '龙市', 894, 416, 'town', '🏙️', '龙市是原宁冈县城所在地，井冈山革命根据地的重要城镇。1928年4月朱德、陈毅率领的南昌起义余部和湘南农军在此与毛泽东领导的秋收起义部队胜利会师，史称"井冈山会师"。', (x, y) => {
+  // 地面
+  P(x - 28, y + 6, 56, 24, C.sh05);
+  P(x - 28, y + 6, 56, 3, C.earthPath);
+  P(x - 27, y + 5, 54, 2, C.earthLight);
+  // 上排4栋
+  chineseBldg(x - 24, y - 10, 12, 10, C.roofGold, true);
+  chineseBldg(x - 10, y - 10, 12, 10, C.roofRed, false);
+  chineseBldg(x + 4, y - 10, 12, 10, C.roofRed, false);
+  chineseBldg(x + 18, y - 10, 12, 10, C.roofDark, false);
+  // 下排4栋
+  chineseBldg(x - 24, y + 10, 12, 10, C.roofRed, false);
+  chineseBldg(x - 10, y + 10, 12, 10, C.roofDark, false);
+  chineseBldg(x + 4, y + 10, 12, 10, C.roofRed, false);
+  chineseBldg(x + 18, y + 10, 12, 10, C.roofGold, false);
+  // 树木
+  treeLush(x - 28, y + 4, 0.6);
+  treeLush(x + 28, y + 2, 0.55);
+});
+
+addLM('longjiang', '龙江书院', 808, 513, 'revolution', '📜', '龙江书院建于清道光年间，是井冈山斗争时期著名的"朱毛会师"圣地。1928年4月，毛泽东与朱德在此第一次会见，两双巨手紧握，中国革命翻开了新的篇章。', (x, y) => {
+  // 庭院
+  P(x - 26, y + 6, 52, 18, C.sh05);
+  P(x - 26, y + 6, 52, 3, C.stone);
+  // 主殿
+  chineseBldg(x - 12, y - 22, 24, 22, C.roofGold, true);
+  // 双层飞檐
+  P(x - 14, y - 30, 28, 5, C.roofGold);
+  P(x - 13, y - 29, 26, 3, 'rgba(255,255,240,0.3)');
+  P(x - 12, y - 34, 24, 4, C.roofRed);
+  P(x - 11, y - 33, 22, 2, C.roofGold);
+  // 东西厢房
+  chineseBldg(x - 26, y - 10, 10, 14, C.roofRed, false);
+  chineseBldg(x + 16, y - 10, 10, 14, C.roofRed, false);
+  // 石阶
+  for (let i = 0; i < 3; i++) {
+    P(x - 5 + i, y + 4 + i * 2, 10 - i * 2, 2, C.stone);
+  }
+  // 古松
+  pineAncient(x - 28, y + 8, 1);
+  pineAncient(x + 26, y + 6, 0.9);
+});
+
+addLM('huishi', '会师广场', 999, 491, 'revolution', '🤝', '会师广场为纪念1928年"朱毛会师"而建。广场中央矗立着毛泽东与朱德握手的巨型铜像，两只巨手紧握，象征着中国工农红军从此走向胜利的光辉起点。', (x, y) => {
+  // 三层台基
+  for (let t = 0; t < 3; t++) {
+    P(x - 34 + t * 4, y + 10 + t * 3, 68 - t * 8, 3, C.stone);
+    P(x - 33 + t * 4, y + 9 + t * 3, 66 - t * 8, 2, C.stoneLight);
+  }
+  // 广场地面
+  P(x - 30, y + 20, 60, 16, C.sh05);
+  P(x - 30, y + 20, 60, 3, C.stone);
+  // 棋盘地砖
+  for (let i = 0; i < 6; i++) for (let j = 0; j < 2; j++) {
+    P(x - 26 + i * 9, y + 24 + j * 6, 7, 4, (i + j) % 2 ? C.stone : C.stoneLight);
+  }
+  // 巨型纪念碑
+  for (let i = 0; i < 4; i++) {
+    P(x - 10 + i, y + 2 + i, 20 - i * 2, 3, C.stone);
+    P(x - 9 + i, y + 3 + i, 18 - i * 2, 2, C.stoneLight);
+  }
+  monument(x - 5, y - 22, 12, 28);
+  P(x - 2, y - 26, 6, 8, '#f8d040');
+  P(x, y - 30, 2, 6, '#e83838');
+  // 🏛️ 两侧纪念馆
+  chineseBldg(x - 34, y - 12, 18, 14, C.roofGold, true);
+  chineseBldg(x + 16, y - 12, 18, 14, C.roofGold, true);
+  // 两侧副楼
+  chineseBldg(x - 34, y + 2, 14, 10, C.roofRed, false);
+  chineseBldg(x + 20, y + 2, 14, 10, C.roofRed, false);
+  // 古松
+  pineAncient(x - 36, y + 12, 0.9);
+  pineAncient(x + 34, y + 10, 0.85);
+});
+
+// ── Render helpers ────────────────────────
+const TAG_STYLES = {
+  revolution: { label: '革命旧址', bg: 'rgba(200,60,40,0.2)', color: '#f08070', dot: '#e74c3c' },
+  nature:     { label: '自然景观', bg: 'rgba(52,152,219,0.2)', color: '#80c8f0', dot: '#3498db' },
+  museum:     { label: '纪念场馆', bg: 'rgba(46,204,113,0.2)', color: '#70e8a0', dot: '#2ecc71' },
+  town:       { label: '村镇',     bg: 'rgba(243,156,18,0.2)', color: '#f8c860', dot: '#f39c12' },
+};
+
+function drawSky() { cx.fillStyle = '#e8f0d8'; cx.fillRect(0, 0, VPW, VPH); }
+
+function drawMinimap() {
+  if (!dirtyMap) return;
+  mmCx.fillStyle = 'rgba(200,200,200,0.6)'; mmCx.fillRect(0, 0, 160, 105);
+  const sx = 160 / WW, sy = 105 / WH;
+  for (const L of LM) {
+    if (filter !== 'all' && L.t !== filter) continue;
+    var _ts2 = TAG_STYLES[L.t]; if (!_ts2) continue; mmCx.fillStyle = _ts2.dot;
+    mmCx.fillRect(L.x * sx - 2, L.y * sy - 2, 3, 3);
+  }
+  mmCx.strokeStyle = '#e8c030'; mmCx.lineWidth = 2;
+  mmCx.strokeRect(camX * sx, camY * sy, VPW * sx, VPH * sy);
+  lastMapCamX = camX; lastMapCamY = camY; lastMapFilter = filter;
+  dirtyMap = false;
+}
+
+function drawSelection() {
+  if (!sel) return;
+  const sx = sel.x - camX, sy = sel.y - camY, cl = 14;
+  cx.strokeStyle = 'rgba(255,215,0,0.6)'; cx.lineWidth = 2;
+  const corners = [[-52, -52, 1, 1], [52, -52, -1, 1], [-52, 52, 1, -1], [52, 52, -1, -1]];
+  for (const [dx, dy, sxD, syD] of corners) {
+    cx.beginPath();
+    cx.moveTo(sx + dx, sy + dy + cl * syD); cx.lineTo(sx + dx, sy + dy); cx.lineTo(sx + dx + cl * sxD, sy + dy);
+    cx.stroke();
+  }
+}
+
+function drawLabels() {
+// if (!dirtyLabels) return; // BUGFIX: removed - labels vanished after zoom
+  cx.font = 'bold 12px Microsoft YaHei,sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+  for (const L of LM) {
+    if (filter !== 'all' && L.t !== filter) continue;
+    // Viewport cull (generous margin for labels)
+    const labelW = L.n.length * 8;
+    if (L.x + labelW < camX - 120 || L.x - labelW > camX + VPW + 120 || L.y < camY - 140 || L.y > camY + VPH + 140) continue;
+    const tw = cx.measureText(L.n).width + 12, th = 18, lx = L.x - camX, ly = L.y + 28 - camY;
+    const _ts = TAG_STYLES[L.t]; if (!_ts) continue; const bc = _ts.dot;
+    Pv(lx - tw / 2, ly, tw, th, 'rgba(255,255,255,0.9)');
+    Pv(lx - tw / 2, ly, tw, 3, bc); Pv(lx - tw / 2, ly + th - 3, tw, 3, bc);
+    cx.fillStyle = '#333'; cx.fillText(L.n, lx, ly + th / 2);
+  }
+// dirtyLabels = false; // BUGFIX: removed
+}
+
+// ── Main render ───────────────────────────
+function render() {
+  // Track dirty state for camera movement
+  if (Math.abs(camX - lastMapCamX) > MAP_THRESH || Math.abs(camY - lastMapCamY) > MAP_THRESH || filter !== lastMapFilter) {
+    dirtyMap = dirtyLabels = true;
+  }
+
+  cx.clearRect(0, 0, VPW, VPH);
+  drawSky();
+  for (const L of LM) { if (filter === 'all' || L.t === filter) L.draw(L.x, L.y); }
+  drawSelection();
+  drawLabels();
+  drawMinimap();
+}
+
+// ── Animation loop ────────────────────────
+function loop() {
+  F++;
+  camX += (targetX - camX) * 0.14;
+  camY += (targetY - camY) * 0.14;
+  if (Math.abs(targetX - camX) < 0.02) camX = targetX;
+  if (Math.abs(targetY - camY) < 0.02) camY = targetY;
+  render();
+  requestAnimationFrame(loop);
+}
+
+// ── Pointer utilities ─────────────────────
+let cachedRect = null;
+function getRect() { return cachedRect || (cachedRect = cv.getBoundingClientRect()); }
+function invalidateRect() { cachedRect = null; }
+function worldPos(e) { const r = getRect(); return { x: camX + (e.clientX - r.left), y: camY + (e.clientY - r.top) }; }
+
+// Invalidate rect cache on scroll/resize
+window.addEventListener('scroll', invalidateRect, { passive: true });
+window.addEventListener('resize', invalidateRect, { passive: true });
+
+// ── Drag handling ─────────────────────────
+let dragging = false, dragStartX, dragStartY, dragCamX, dragCamY;
+
+shell.addEventListener('mousedown', e => {
+  if (e.button !== 0) return;
+  dragging = true; shell.classList.add('dragging');
+  dragStartX = e.clientX; dragStartY = e.clientY;
+  dragCamX = camX; dragCamY = camY;
+});
+
+window.addEventListener('mouseup', () => { dragging = false; shell.classList.remove('dragging'); });
+
+window.addEventListener('mousemove', e => {
+  if (!dragging) return;
+  targetX = dragCamX - (e.clientX - dragStartX);
+  targetY = dragCamY - (e.clientY - dragStartY);
+  clampCam();
+});
+
+// ── Touch handling ────────────────────────
+shell.addEventListener('touchstart', e => {
+  if (e.touches.length === 1) {
+    dragging = true;
+    dragStartX = e.touches[0].clientX; dragStartY = e.touches[0].clientY;
+    dragCamX = camX; dragCamY = camY;
+  }
+}, { passive: true });
+
+window.addEventListener('touchend', () => { dragging = false; });
+
+window.addEventListener('touchmove', e => {
+  if (!dragging || e.touches.length !== 1) return;
+  targetX = dragCamX - (e.touches[0].clientX - dragStartX);
+  targetY = dragCamY - (e.touches[0].clientY - dragStartY);
+  clampCam();
+}, { passive: true });
+
+// ── Hover / tooltip ───────────────────────
+cv.addEventListener('mousemove', e => {
+  invalidateRect();
+  if (dragging) return;
+  const p = worldPos(e);
+  let found = null;
+  for (const L of LM) {
+    if (filter !== 'all' && L.t !== filter) continue;
+    if (Math.abs(p.x - L.x) < 50 && Math.abs(p.y - L.y) < 50) { found = L; break; }
+  }
+  if (found) {
+    tip.style.display = 'block';
+    tip.innerHTML = '<strong>' + found.i + ' ' + found.n + '</strong>';
+    const shellRect = shell.getBoundingClientRect();
+    tip.style.left = (e.clientX - shellRect.left + 14) + 'px';
+    tip.style.top = (e.clientY - shellRect.top - 36) + 'px';
+    cv.style.cursor = 'pointer';
+  } else {
+    tip.style.display = 'none';
+    cv.style.cursor = dragging ? 'grabbing' : 'grab';
+  }
+});
+
+// ── Click / selection ─────────────────────
+cv.addEventListener('click', e => {
+  invalidateRect();
+  if (dragging) return;
+  const p = worldPos(e);
+  let found = null;
+  for (const L of LM) {
+    if (filter !== 'all' && L.t !== filter) continue;
+    if (Math.abs(p.x - L.x) < 50 && Math.abs(p.y - L.y) < 50) { found = L; break; }
+  }
+  if (found) {
+    const rect = cv.getBoundingClientRect();
+    const ripple = document.createElement('div');
+    ripple.className = 'ripple';
+    ripple.style.left = (e.clientX - rect.left) + 'px';
+    ripple.style.top = (e.clientY - rect.top) + 'px';
+    shell.appendChild(ripple);
+    ripple.addEventListener('animationend', () => ripple.remove(), { once: true });
+
+    sel = found;
+    chEl.textContent = found.i + ' ' + found.n;
+    const ts = TAG_STYLES[found.t]; if (!ts) return;
+    ctag.textContent = ts.label;
+    ctag.style.background = ts.bg;
+    ctag.style.color = ts.color;
+    cb.innerHTML = '<p>' + found.d + '</p>';
+
+    let cx4 = found.x - camX + 25, cy4 = found.y - camY - 25;
+    if (cx4 + 270 > VPW) cx4 = found.x - camX - 290;
+    if (cy4 + 220 > VPH) cy4 = found.y - camY - 230;
+    if (cx4 < 5) cx4 = 5; if (cy4 < 5) cy4 = 5;
+    card.style.left = cx4 + 'px'; card.style.top = cy4 + 'px'; card.style.display = 'block';
+  } else {
+    sel = null; card.style.display = 'none';
+  }
+});
+
+ccls.addEventListener('click', () => { sel = null; card.style.display = 'none'; });
+
+cv.addEventListener('mouseleave', () => { tip.style.display = 'none'; invalidateRect(); });
+
+// ── Minimap click ─────────────────────────
+mmCv.addEventListener('click', e => {
+  const r = mmCv.getBoundingClientRect();
+  targetX = (e.clientX - r.left) * (WW / 160) - VPW / 2;
+  targetY = (e.clientY - r.top) * (WH / 105) - VPH / 2;
+  clampCam();
+});
+
+// ── Zoom ──────────────────────────────────
+	cv.addEventListener('wheel', e => { e.preventDefault(); const r = getRect(); const mx = e.clientX - r.left, my = e.clientY - r.top; const worldX = camX + mx, worldY = camY + my; const factor = e.deltaY > 0 ? 1.12 : 1/1.12; const newW = Math.max(800, Math.min(4000, VPW * factor)) | 0; const newH = Math.max(800, Math.min(3300, VPH * factor)) | 0; const ratioX = newW / VPW, ratioY = newH / VPH; VPW = newW; VPH = newH; cv.width = VPW; cv.height = VPH; camX = worldX - mx * ratioX; targetX = camX; camY = worldY - my * ratioY; targetY = camY; clampCam(); fitCanvas(); dirtyMap = dirtyLabels = true; }, { passive: false });
+
+document.getElementById('zIn').addEventListener('click', () => doZoom(0.7));
+document.getElementById('zOut').addEventListener('click', () => doZoom(1.45));
+
+// ── Keyboard ──────────────────────────────
+document.addEventListener('keydown', e => {
+  const step = 40;
+  switch (e.key) {
+    case 'ArrowUp': targetY -= step; break;
+    case 'ArrowDown': targetY += step; break;
+    case 'ArrowLeft': targetX -= step; break;
+    case 'ArrowRight': targetX += step; break;
+    case 'Home': targetX = (WW - VPW) / 2; targetY = (WH - VPH) / 2; break;
+    case 'Escape': sel = null; card.style.display = 'none'; break;
+  }
+  clampCam();
+});
+
+// ── Filter buttons ────────────────────────
+document.querySelectorAll('.bar button[data-f]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.bar button[data-f]').forEach(b => b.classList.remove('on'));
+    btn.classList.add('on');
+    filter = btn.dataset.f;
+    sel = null; card.style.display = 'none';
+    dirtyMap = dirtyLabels = true;
+  });
+});
+
+
+
+// ── Reset button ──────────────────────────
+document.getElementById('bRst').addEventListener('click', () => {
+  targetX = (WW - VPW) / 2; targetY = (WH - VPH) / 2; clampCam();
+  sel = null; card.style.display = 'none';
+});
+
+// ── Init ──────────────────────────────────
+targetX = (WW - VPW) / 2; targetY = (WH - VPH) / 2; clampCam();
+loop();
+</script>
+</body>
+</html>

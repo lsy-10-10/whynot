@@ -1,0 +1,56 @@
+html,body,div,span,applet,object,iframe,h1,h2,h3,h4,h5,h6,p,blockquote,pre,a,abbr,acronym,address,big,cite,code,del,dfn,em,img,ins,kbd,q,s,samp,small,strike,strong,sub,sup,tt,var,b,u,i,center,dl,dt,dd,ol,ul,li,fieldset,form,label,legend,table,caption,tbody,tfoot,thead,tr,th,td,article,aside,canvas,details,embed,figure,figcaption,footer,header,hgroup,menu,nav,output,ruby,section,summary,time,mark,audio,video{margin:0;padding:0;border:0;font-size:100%;font:inherit;vertical-align:baseline}
+article,aside,details,figcaption,figure,footer,header,hgroup,menu,nav,section{display:block}
+body{line-height:1;white-space:nowrap}
+ol,ul{list-style:none}
+blockquote,q{quotes:none}
+blockquote:before,blockquote:after,q:before,q:after{content:'';content:none}
+table{border-collapse:collapse;border-spacing:0}
+html,body{width:100%;height:100%;-webkit-text-size-adjust:none}
+
+.flowtime{font-size:0;width:100%;height:100%;
+    -o-transform-origin:0 0;-ms-transform-origin:0 0;-moz-transform-origin:0 0;-webkit-transform-origin:0 0;transform-origin:0 0;
+    -o-transform:translateZ(0);-ms-transform:translateZ(0);-moz-transform:translateZ(0);-webkit-transform:translateZ(0);transform:translateZ(0);
+    -o-backface-visibility:hidden;-ms-backface-visibility:hidden;-moz-backface-visibility:hidden;-webkit-backface-visibility:hidden;backface-visibility:hidden;
+    -o-transition:-o-transform .5s cubic-bezier(.77,.10,.22,1);-moz-transition:-moz-transform .5s cubic-bezier(.77,.10,.22,1);
+    -webkit-transition:-webkit-transform .5s cubic-bezier(.77,.10,.22,1);transition:transform .5s cubic-bezier(.77,.10,.22,1)}
+.flowtime.no-transition{-o-transition:-o-transform 0s;-moz-transition:-moz-transform 0s;-webkit-transition:-webkit-transform 0s;transition:transform 0s}
+.ft-section{width:100%;height:100%;position:relative;-o-transform:translateZ(0);-ms-transform:translateZ(0);-moz-transform:translateZ(0);-webkit-transform:translateZ(0);transform:translateZ(0)}
+.ft-section,.ft-section-thumb{font-size:16px;font-size:1rem;white-space:normal;display:inline-block;vertical-align:top}
+.ft-page{-moz-box-sizing:border-box;-webkit-box-sizing:border-box;box-sizing:border-box;width:100%;height:100%;position:relative;z-index:auto;
+    -o-transform:translateZ(0);-ms-transform:translateZ(0);-moz-transform:translateZ(0);-webkit-transform:translateZ(0);transform:translateZ(0);padding:1em;text-align:center}
+.ft-page.actual{z-index:100}
+.ft-overview .ft-page{cursor:pointer;-o-transition:all .5s cubic-bezier(.77,.10,.22,1);-moz-transition:all .5s cubic-bezier(.77,.10,.22,1);
+    -webkit-transition:all .5s cubic-bezier(.77,.10,.22,1);transition:all .5s cubic-bezier(.77,.10,.22,1);
+    -o-transform:scale(0.95);-ms-transform:scale(0.95);-moz-transform:scale(0.95);-webkit-transform:scale(0.95);transform:scale(0.95);
+    -o-transform-origin:50% 50%;-ms-transform-origin:50% 50%;-moz-transform-origin:50% 50%;-webkit-transform-origin:50% 50%;transform-origin:50% 50%}
+.ft-overview .ft-page *{pointer-events:none}
+.ft-absolute-nav{overflow:hidden}
+.ft-absolute-nav .flowtime{position:absolute}
+.ft-fragment{opacity:0;-o-transition:all .3s cubic-bezier(.77,.10,.22,1);-moz-transition:all .3s cubic-bezier(.77,.10,.22,1);
+    -webkit-transition:all .3s cubic-bezier(.77,.10,.22,1);transition:all .3s cubic-bezier(.77,.10,.22,1);-o-transform:translateZ(0);
+    -ms-transform:translateZ(0);-moz-transform:translateZ(0);-webkit-transform:translateZ(0);transform:translateZ(0)}
+.ft-fragment.revealed.step{opacity:.3}
+.ft-fragment.revealed.shy{opacity:0}
+.ft-fragment.revealed,.ft-fragment.revealed-temp,.ft-fragment.revealed.actual{opacity:1}
+.ft-default-progress{position:fixed;bottom:16px;bottom:1rem;right:16px;right:1rem;z-index:1000;
+    opacity:.3;-o-transition:all .5s cubic-bezier(.77,.10,.22,1);-moz-transition:all .5s cubic-bezier(.77,.10,.22,1);
+    -webkit-transition:all .5s cubic-bezier(.77,.10,.22,1);transition:all .5s cubic-bezier(.77,.10,.22,1)}
+.ft-default-progress:hover{opacity:1}
+.ft-overview .ft-default-progress{opacity:0;pointer-events:none}
+.ft-page-thumb{-moz-box-sizing:border-box;-webkit-box-sizing:border-box;box-sizing:border-box;width:18px;height:12px;margin-right:1px;
+    margin-bottom:1px;background-color:rgba(0,0,0,0.7);cursor:pointer;-o-transition:all .3s cubic-bezier(.77,.10,.22,1);
+    -moz-transition:all .3s cubic-bezier(.77,.10,.22,1);-webkit-transition:all .3s cubic-bezier(.77,.10,.22,1);transition:all .3s cubic-bezier(.77,.10,.22,1)}
+.ft-page-thumb:hover{background-color:rgba(255,255,255,0.7)}
+.ft-page-thumb.actual{background-color:rgba(255,255,255,0.5);border:1px solid #fff}
+img{-o-transform:translate3d(0,0,0);-ms-transform:translate3d(0,0,0);-moz-transform:translate3d(0,0,0);-webkit-transform:translate3d(0,0,0);transform:translate3d(0,0,0);
+    -o-backface-visibility:hidden;-ms-backface-visibility:hidden;-moz-backface-visibility:hidden;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.parallax{position:relative;-o-transition:all .5s cubic-bezier(.50,.10,.50,1);-moz-transition:all .5s cubic-bezier(.50,.10,.50,1);
+    -webkit-transition:all .5s cubic-bezier(.50,.10,.50,1);transition:all .5s cubic-bezier(.50,.10,.50,1)}
+.ft-overview .parallax{-o-transform:translate3d(0,0,0)!important;-ms-transform:translate3d(0,0,0)!important;-moz-transform:translate3d(0,0,0)!important;
+    -webkit-transform:translate3d(0,0,0)!important;transform:translate3d(0,0,0)!important}
+.ft-overview .section-1{margin-top:0}.ft-overview .section-2{margin-top:-40%}.ft-overview .section-3{margin-top:-40%}
+.ft-overview .section-4{margin-top:0}.ft-overview .section-5{margin-top:60%}.ft-overview .section-6{margin-top:0}
+.ft-overview .section-7{margin-top:-40%}.ft-overview .section-8{margin-top:-40%}.ft-overview .section-9{margin-top:0}
+.flowtime .stack-center{text-align:center;white-space:nowrap;position:absolute;top:2rem;right:2rem;bottom:2rem;left:2rem}
+.flowtime .stack-center:before{content:"";height:100%;display:inline-block;vertical-align:middle}
+.flowtime .stack-center .stacked-center{white-space:normal;max-width:100%;max-height:100%;display:inline-block;vertical-align:middle}
